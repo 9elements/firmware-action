@@ -32,10 +32,12 @@ RUN apt-get update && \
         bsdmainutils \
         build-essential \
         flex \
+        gawk \
         gnat \
         golang-go \
         imagemagick \
         libelf-dev \
+        libfreetype-dev \
         libncurses5-dev \
         libnss3-dev \
         libssl-dev \
@@ -43,12 +45,14 @@ RUN apt-get update && \
         nasm \
         nodejs \
         openssh-client \
+        openssl \
         pkgconf \
         python-is-python3 \
         python3-pip \
         qemu-system-x86 \
         tzdata \
         uuid-dev \
+        xfonts-unifont \
         zlib1g-dev \
     && \
     if [ "${TARGETARCH}" = 'amd64' ]; then \
