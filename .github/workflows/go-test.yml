@@ -137,10 +137,11 @@ jobs:
           path: /tmp/__firmware-action_tmp_files__
           key: go-test-${{ matrix.testregex }}-cache
 
+      - name: Install Taskfile
+        uses: arduino/setup-task@v3
       - name: Run go test
         run: |
-          cd cmd/firmware-action
-          go test -race -v -timeout 60m -shuffle=on -covermode=atomic -coverprofile "coverage-${{ matrix.testregex }}.out" -run ${{ matrix.testregex }} ./...
+          task test:resource-hogs:${{ matrix.testregex }}
 
       - name: Store tmp files
         uses: actions/cache/save@v6
@@ -171,10 +172,11 @@ jobs:
         run: |
           cd cmd/firmware-action
           go get -d ./...
+      - name: Install Taskfile
+        uses: arduino/setup-task@v3
       - name: Run go test
         run: |
-          cd cmd/firmware-action
-          go test -race -v -timeout 60m -shuffle=on -covermode=atomic -coverprofile "coverage-short.out" -skip '(TestLinux|TestEdk2|TestCoreboot|TestStitching|TestURoot|TestUniversal|TestUBoot)' ./...
+          task test:short
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
