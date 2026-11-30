@@ -162,11 +162,13 @@ func TestCorebootBuild(t *testing.T) {
 	}
 	// The universal module is used in this test to check version of compiled coreboot binary
 	optionsUniversal := UniversalOpts{
+		// CommonOpts
 		OutputDir: "output-universal",
 		ContainerOutputFiles: []string{
 			"build_info.txt",
 		},
 		ContainerInputDir: "input",
+		// UniversalSpecific
 		BuildCommands: []string{
 			"cbfstool coreboot.rom extract -n build_info -f build_info.txt",
 		},
@@ -358,11 +360,13 @@ func TestCorebootSubmodule(t *testing.T) {
 	}
 	// The universal module is used in this test to check version of compiled coreboot binary
 	optionsUniversal := UniversalOpts{
+		// CommonOpts
 		OutputDir: "output-universal",
 		ContainerOutputFiles: []string{
 			"build_info.txt",
 		},
 		ContainerInputDir: "input",
+		// UniversalSpecific
 		BuildCommands: []string{
 			"cbfstool coreboot.rom extract -n build_info -f build_info.txt",
 		},

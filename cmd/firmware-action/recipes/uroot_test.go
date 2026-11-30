@@ -22,11 +22,10 @@ func TestURoot(t *testing.T) {
 	}
 
 	URootOpts := URootOpts{
-		CommonOpts: CommonOpts{
-			OutputDir: "output",
-			ContainerOutputFiles: []string{
-				"initramfs.cpio",
-			},
+		// CommonOpts
+		OutputDir: "output",
+		ContainerOutputFiles: []string{
+			"initramfs.cpio",
 		},
 	}
 

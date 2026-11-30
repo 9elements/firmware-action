@@ -25,12 +25,12 @@ func TestUBoot(t *testing.T) {
 	require.NoError(t, err)
 
 	UBootOpts := UBootOpts{
-		CommonOpts: CommonOpts{
-			OutputDir: "output",
-			ContainerOutputFiles: []string{
-				"u-boot",
-			},
+		// CommonOpts
+		OutputDir: "output",
+		ContainerOutputFiles: []string{
+			"u-boot",
 		},
+		// UBootOpts
 		DefconfigPath: "uboot_defconfig",
 		Arch:          "arm64",
 	}

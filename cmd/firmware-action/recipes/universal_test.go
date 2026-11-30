@@ -22,11 +22,10 @@ func TestUniversal(t *testing.T) {
 	}
 
 	UniversalOpts := UniversalOpts{
-		CommonOpts: CommonOpts{
-			OutputDir: "output",
-			ContainerOutputFiles: []string{
-				"hello.txt",
-			},
+		// CommonOpts
+		OutputDir: "output",
+		ContainerOutputFiles: []string{
+			"hello.txt",
 		},
 	}
 

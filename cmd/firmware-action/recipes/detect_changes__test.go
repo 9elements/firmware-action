@@ -83,33 +83,30 @@ func TestChangeConfig(t *testing.T) {
 	config := Config{
 		Universal: map[string]UniversalOpts{
 			target: {
+				// UniversalOpts
 				Depends: []string{depends},
-				CommonOpts: CommonOpts{
-					SdkURL:            "whatever",
-					RepoPath:          repoPath,
-					OutputDir:         outputDir,
-					ContainerInputDir: "inputs/",
-					ContainerOutputFiles: []string{
-						"file.rom",
-					},
+				// CommonOpts
+				SdkURL:            "whatever",
+				RepoPath:          repoPath,
+				OutputDir:         outputDir,
+				ContainerInputDir: "inputs/",
+				ContainerOutputFiles: []string{
+					"file.rom",
 				},
-				UniversalSpecific: UniversalSpecific{
-					BuildCommands: []string{"false"},
-				},
+				// UniversalSpecific
+				BuildCommands: []string{"false"},
 			},
 			depends: {
-				CommonOpts: CommonOpts{
-					SdkURL:            "whatever",
-					RepoPath:          repoPath,
-					OutputDir:         outputDir2,
-					ContainerInputDir: "inputs/",
-					ContainerOutputFiles: []string{
-						"file.rom",
-					},
+				// CommonOpts
+				SdkURL:            "whatever",
+				RepoPath:          repoPath,
+				OutputDir:         outputDir2,
+				ContainerInputDir: "inputs/",
+				ContainerOutputFiles: []string{
+					"file.rom",
 				},
-				UniversalSpecific: UniversalSpecific{
-					BuildCommands: []string{"false"},
-				},
+				// UniversalSpecific
+				BuildCommands: []string{"false"},
 			},
 		},
 	}
