@@ -53,13 +53,88 @@ tasks:
     cmds:
       - gofumpt -w '{{.GOLANG_CODE_PATH}}'
 
-  test:
-    desc: Run tests
+  test:all:
+    desc: Run all tests
     dir: '{{.GOLANG_CODE_PATH}}'
     cmds:
       - go test {{.CLI_ARGS}} -race -timeout 60m -shuffle=on -covermode=atomic -coverprofile coverage.out ./...
       - go tool cover -func=coverage.out
       - go tool cover -html=coverage.out -o coverage.html
+
+  test:short:
+    desc: Run fast tests only
+    dir: '{{.GOLANG_CODE_PATH}}'
+    cmds:
+      - go test -race -v -timeout 60m -shuffle=on -covermode=atomic -coverprofile "coverage-short.out" -skip '(TestLinux|TestEdk2|TestCoreboot|TestStitching|TestURoot|TestUniversal|TestUBoot)' ./...
+
+  test:resource-hogs:
+    desc: Run long and resource heavy tests only
+    cmds:
+      - task: test:resource-hogs:TestLinux
+      - task: test:resource-hogs:TestEdk2
+      - task: test:resource-hogs:TestCoreboot
+      - task: test:resource-hogs:TestStitching
+      - task: test:resource-hogs:TestURoot
+      - task: test:resource-hogs:TestUniversal
+      - task: test:resource-hogs:TestUBoot
+
+  test:resource-hogs:TestLinux:
+    desc: Run long and resource heavy Linux test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestLinux
+
+  test:resource-hogs:TestEdk2:
+    desc: Run long and resource heavy EDK2 test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestEdk2
+
+  test:resource-hogs:TestCoreboot:
+    desc: Run long and resource heavy coreboot test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestCoreboot
+
+  test:resource-hogs:TestStitching:
+    desc: Run long and resource heavy stitching test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestStitching
+
+  test:resource-hogs:TestURoot:
+    desc: Run long and resource heavy uroot test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestURoot
+
+  test:resource-hogs:TestUniversal:
+    desc: Run long and resource heavy universal test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestUniversal
+
+  test:resource-hogs:TestUBoot:
+    desc: Run long and resource heavy uboot test
+    cmds:
+      - task: test:resource-hogs:template
+        vars:
+          REGEX: TestUBoot
+
+  test:resource-hogs:template:
+    desc: Template for long and resource heavy test
+    internal: true
+    dir: '{{.GOLANG_CODE_PATH}}'
+    cmds:
+      - go test -race -v -timeout 60m -shuffle=on -covermode=atomic -coverprofile "coverage-{{.REGEX}}.out" -run {{.REGEX}} ./...
+    requires:
+      vars: [REGEX]
 
   godocs:
     desc: Start godocs http server
