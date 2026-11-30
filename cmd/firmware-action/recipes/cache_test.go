@@ -84,7 +84,7 @@ func checkCheckout(dir, tag string) error {
 	}
 
 	// Prefix '-' = not checked out, '+' = wrong commit, 'U' = merge conflict
-	for _, line := range strings.Split(submodules, "\n") {
+	for line := range strings.SplitSeq(submodules, "\n") {
 		if strings.HasPrefix(line, "-") || strings.HasPrefix(line, "+") || strings.HasPrefix(line, "U") {
 			return fmt.Errorf("submodule is not checked out at the recorded commit: %s", line)
 		}
@@ -96,7 +96,8 @@ func checkCheckout(dir, tag string) error {
 // populateCache makes sure that cachePath passes check.
 // If check fails, populateCache removes the cache and makes it again with fill.
 // fill works in a staging directory, which moves to cachePath only when check passes,
-// so an interrupted run never leaves a partial cache behind.
+// so an interrupted run never leaves a partial cache behind. The staging directory
+// comes from tb.TempDir, which is on the same file system as the cache, so the move is atomic.
 func populateCache(tb testing.TB, cachePath string, check, fill func(dir string) error) {
 	tb.Helper()
 
@@ -108,13 +109,9 @@ func populateCache(tb testing.TB, cachePath string, check, fill func(dir string)
 	tb.Logf("cache '%s' is not usable, removing and populating it again: %s", cachePath, err)
 	require.NoError(tb, os.RemoveAll(cachePath), "failed to remove cache")
 
-	parent := filepath.Dir(cachePath)
-	require.NoError(tb, os.MkdirAll(parent, 0o750), "failed to create cache directory")
+	require.NoError(tb, os.MkdirAll(filepath.Dir(cachePath), 0o750), "failed to create cache directory")
 
-	staging, err := os.MkdirTemp(parent, filepath.Base(cachePath)+".partial-")
-	require.NoError(tb, err, "failed to create staging directory")
-
-	defer os.RemoveAll(staging)
+	staging := tb.TempDir()
 
 	if err := fill(staging); err != nil {
 		tb.Fatalf("failed to populate cache '%s': %s", cachePath, err)

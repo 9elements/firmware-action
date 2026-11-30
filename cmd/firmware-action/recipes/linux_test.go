@@ -143,6 +143,7 @@ func linuxTarballToCache(tb testing.TB, version *semver.Version, versionString s
 		},
 		func(dir string) error {
 			url := fmt.Sprintf("https://cdn.kernel.org/pub/linux/kernel/v%d.x/%s", version.Major(), name)
+
 			cmds := [][]string{
 				{"wget", "--quiet", url + ".tar.xz"},
 				{"wget", "--quiet", url + ".tar.sign"},
