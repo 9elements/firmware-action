@@ -102,7 +102,7 @@ jobs:
 
   go-test-resource-hogs:
     # Run tests that take up a lot of system resources separately
-    runs-on: ${{ (matrix.testregex == 'TestCoreboot' && 'Hydra') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     needs: skip-check
     strategy:
       fail-fast: false
@@ -125,6 +125,21 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: stable
+
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          # these default to true — turn off whatever you actually need
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          # these default to FALSE, because their failures are hard to
+          # trace back to this action — see the FAQ below before enabling
+          preinstalled-runtimes: false
+          swap-storage: false
+
       - name: Install go dependencies
         run: |
           cd cmd/firmware-action
