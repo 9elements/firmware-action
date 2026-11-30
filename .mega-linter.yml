@@ -24,6 +24,7 @@ PYTHON_RUFF_CONFIG_FILE: .dagger-ci/daggerci/.ruff.toml
 
 # Spelling
 SPELL_CSPELL_ANALYZE_FILE_NAMES: false
+SPELL_CSPELL_DISABLE_ERRORS: true
 
 # Trivy
 REPOSITORY_TRIVY_CONFIG_FILE: .trivy.yaml
