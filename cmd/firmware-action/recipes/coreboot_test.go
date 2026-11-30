@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -19,6 +18,7 @@ import (
 	"github.com/9elements/firmware-action/cmd/firmware-action/filesystem"
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCorebootProcessBlobs(t *testing.T) {
@@ -97,38 +97,38 @@ type gitCloneOpts struct {
 	fetch       bool
 }
 
+// fetchAndCheckout fetches tags and checks out opts.tag in an existing git repository.
+func fetchAndCheckout(dir string, opts *gitCloneOpts) error {
+	cmds := [][]string{}
+	if opts.fetch || opts.tag != "" {
+		cmds = append(cmds, []string{"git", "fetch", "-a"}, []string{"git", "fetch", "-t"})
+	}
+
+	if opts.tag != "" {
+		cmds = append(cmds, []string{"git", "checkout", opts.tag})
+	}
+
+	cmds = append(cmds, []string{"git", "submodule", "update", "--init", "--checkout"})
+
+	for _, cmd := range cmds {
+		if _, err := runCmd(dir, cmd...); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func gitCloneWithCache(tb testing.TB, opts *gitCloneOpts) {
 	tb.Helper()
 
-	// Save current directory
-	originalDir, err := os.Getwd()
-	if err != nil {
-		tb.Errorf("failed to get current directory: %s", err.Error())
+	repoPath := cacheDir(opts.dirName)
+
+	check := func(dir string) error {
+		return checkCheckout(dir, opts.tag)
 	}
 
-	defer func() {
-		// Restore original directory
-		tb.Chdir(originalDir)
-	}()
-
-	// Make directory for temporary testing files
-	tmpFiles := filepath.Join(os.TempDir(), "__firmware-action_tmp_files__")
-
-	err = os.MkdirAll(tmpFiles, 0o750)
-	if err != nil {
-		tb.Errorf("failed to create TMP dir: %s", err.Error())
-	}
-
-	repoPath := filepath.Join(tmpFiles, opts.dirName)
-
-	// Clone repository into cache if not done yet
-	if errors.Is(filesystem.CheckFileExists(repoPath), os.ErrNotExist) {
-		tb.Chdir(tmpFiles)
-
-		if err != nil {
-			tb.Errorf("failed to change directory to '%s': %s", tmpFiles, err.Error())
-		}
-
+	populateCache(tb, repoPath, check, func(dir string) error {
 		command := []string{"git", "clone"}
 		if opts.branch != "" {
 			command = append(command, "--branch", opts.branch)
@@ -138,59 +138,15 @@ func gitCloneWithCache(tb testing.TB, opts *gitCloneOpts) {
 			command = append(command, "--depth", strconv.Itoa(opts.depth))
 		}
 
-		command = append(command, opts.url, opts.dirName)
-
-		// Clone
-		cmd := exec.Command(command[0], command[1:]...)
-
-		stdout, err := cmd.CombinedOutput()
-		if err != nil {
-			tb.Errorf("failed to 'git clone': '%s' (%s)", string(stdout), err.Error())
+		command = append(command, opts.url, dir)
+		if _, err := runCmd("", command...); err != nil {
+			return err
 		}
 
-		// Change to repository
-		tb.Chdir(repoPath)
+		return fetchAndCheckout(dir, opts)
+	})
 
-		if opts.fetch || opts.tag != "" {
-			// Fetch
-			cmds := [][]string{
-				{"git", "fetch", "-a"},
-				{"git", "fetch", "-t"},
-			}
-			for _, cmd := range cmds {
-				command := exec.Command(cmd[0], cmd[1:]...)
-
-				stdout, err := command.CombinedOutput()
-				if err != nil {
-					tb.Errorf("failed to 'git fetch': '%s' (%s)", string(stdout), err.Error())
-				}
-			}
-		}
-
-		if opts.tag != "" {
-			// Checkout a tag
-			cmd = exec.Command("git", "checkout", opts.tag)
-
-			stdout, err := cmd.CombinedOutput()
-			if err != nil {
-				tb.Errorf("failed to 'git checkout %s': '%s' (%s)", opts.tag, string(stdout), err.Error())
-			}
-		}
-
-		// Init git submodules
-		cmd = exec.Command("git", "submodule", "update", "--init", "--checkout")
-
-		stdout, err = cmd.CombinedOutput()
-		if err != nil {
-			tb.Errorf("failed to init git submodules: '%s' ('%s')", string(stdout), err.Error())
-		}
-	}
-
-	// Copy repository into destination
-	err = filesystem.CopyDir(repoPath, opts.destination)
-	if err != nil {
-		tb.Errorf("failed to copy git repository from cache: %s", err.Error())
-	}
+	copyFromCache(tb, repoPath, opts.destination)
 }
 
 func TestCorebootBuild(t *testing.T) {
@@ -277,7 +233,7 @@ func TestCorebootBuild(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
 			client, err := dagger.Connect(ctx, dagger.WithLogOutput(os.Stdout))
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to connect to dagger")
 
 			defer client.Close()
 
@@ -292,7 +248,7 @@ func TestCorebootBuild(t *testing.T) {
 
 			// Change current working directory
 			pwd, err := os.Getwd()
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			t.Chdir(tmpDir)
 
 			// Clone coreboot repo
@@ -307,95 +263,74 @@ func TestCorebootBuild(t *testing.T) {
 
 			// Copy over defconfig file into tmpDir
 			repoRootPath, err := filepath.Abs(filepath.Join(pwd, "../../.."))
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			//   repoPath = path to end user repository (in this case somewhere in /tmp)
 			//   repoRootPath    = path to our repository with this code (contains configuration files for testing)
 			err = filesystem.CopyFile(
 				filepath.Join(repoRootPath, fmt.Sprintf("tests/coreboot_%s/seabios.defconfig", tc.corebootVersion)),
 				filepath.Join(tmpDir, tc.corebootOptions.DefconfigPath),
 			)
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to copy defconfig")
 
 			// Artifacts
 			outputPath := filepath.Join(tmpDir, tc.corebootOptions.OutputDir)
 			err = os.MkdirAll(outputPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			tc.corebootOptions.OutputDir = outputPath
 			outputPathUniversal := filepath.Join(tmpDir, tc.universalOptions.OutputDir)
 			tc.universalOptions.OutputDir = outputPathUniversal
 
 			// Prep
-			for cmd := range tc.cmds {
-				err = exec.Command(tc.cmds[cmd][0], tc.cmds[cmd][1:]...).Run()
-				assert.NoError(t, err)
+			for _, cmd := range tc.cmds {
+				_, err = runCmd(tmpDir, cmd...)
+				require.NoError(t, err)
 			}
 			// Try to build coreboot
 			err = tc.corebootOptions.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr, "coreboot build returned an unexpected result")
+
+			if tc.wantErr != nil {
+				return
+			}
 
 			// Check artifacts
-			if tc.wantErr == nil {
-				assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "coreboot.rom")), os.ErrExist)
-				assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "defconfig")), os.ErrExist)
-			}
+			assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "coreboot.rom")), os.ErrExist)
+			assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "defconfig")), os.ErrExist)
 
-			if tc.wantErr == nil {
-				// Check coreboot version
-				err = tc.universalOptions.buildFirmware(ctx, client)
-				assert.ErrorIs(t, err, tc.wantErr)
+			// Check coreboot version
+			err = tc.universalOptions.buildFirmware(ctx, client)
+			require.NoError(t, err, "failed to extract build_info from coreboot.rom")
 
-				// Check file with coreboot version exists
-				corebootVersionFile := filepath.Join(outputPathUniversal, "build_info.txt")
-				assert.ErrorIs(t, filesystem.CheckFileExists(corebootVersionFile), os.ErrExist)
-
-				// Find the coreboot version
-				corebootVersionFileContent, err := os.ReadFile(corebootVersionFile)
-				assert.NoError(t, err)
-
-				versionEntryPatter := regexp.MustCompile(`COREBOOT_VERSION: (.*)`)
-				version := string(versionEntryPatter.FindSubmatch(corebootVersionFileContent)[1])
-
-				versionPattern := regexp.MustCompile(tc.versionRegex)
-				assert.Truef(t, versionPattern.MatchString(version), "found version '%s' does not match expected regex '%s'", version, tc.versionRegex)
-			}
+			checkCorebootVersion(t, filepath.Join(outputPathUniversal, "build_info.txt"), tc.versionRegex)
 		})
 	}
+}
+
+// checkCorebootVersion checks that COREBOOT_VERSION in build_info.txt matches versionRegex.
+func checkCorebootVersion(tb testing.TB, buildInfoPath, versionRegex string) {
+	tb.Helper()
+
+	content, err := os.ReadFile(buildInfoPath)
+	require.NoError(tb, err, "failed to read build_info extracted from coreboot.rom")
+
+	match := regexp.MustCompile(`COREBOOT_VERSION: (.*)`).FindSubmatch(content)
+	require.Lenf(tb, match, 2, "no 'COREBOOT_VERSION' entry in '%s':\n%s", buildInfoPath, content)
+
+	version := string(match[1])
+	assert.Regexpf(tb, versionRegex, version, "found version '%s' does not match expected regex '%s'", version, versionRegex)
 }
 
 func gitCloneAsSubmoduleWithCache(tb testing.TB, opts *gitCloneOpts) {
 	tb.Helper()
 
-	// Save current directory
-	originalDir, err := os.Getwd()
-	if err != nil {
-		tb.Errorf("failed to get current directory: %s", err.Error())
+	repoPath := cacheDir(opts.projectName)
+
+	check := func(dir string) error {
+		return checkCheckout(filepath.Join(dir, opts.dirName), opts.tag)
 	}
 
-	defer func() {
-		// Restore original directory
-		tb.Chdir(originalDir)
-	}()
-
-	// Make directory for temporary testing files
-	tmpFiles := filepath.Join(os.TempDir(), "__firmware-action_tmp_files__")
-
-	err = os.MkdirAll(tmpFiles, 0o750)
-	if err != nil {
-		tb.Errorf("failed to create TMP dir: %s", err.Error())
-	}
-
-	repoPath := filepath.Join(tmpFiles, opts.projectName)
-
-	err = os.MkdirAll(repoPath, 0o750)
-	if err != nil {
-		tb.Errorf("failed to create TMP dir: %s", err.Error())
-	}
-
-	// Clone repository into cache if not done yet
-	if errors.Is(filesystem.CheckFileExists(filepath.Join(repoPath, ".git")), os.ErrNotExist) {
-		tb.Chdir(repoPath)
-
+	populateCache(tb, repoPath, check, func(dir string) error {
 		// Make empty repository and add coreboot as git submodule
 		cmds := [][]string{
 			{"git", "init"},
@@ -403,69 +338,15 @@ func gitCloneAsSubmoduleWithCache(tb testing.TB, opts *gitCloneOpts) {
 			{"git", "submodule", "update", "--init", "--checkout"},
 		}
 		for _, cmd := range cmds {
-			command := exec.Command(cmd[0], cmd[1:]...)
-
-			err = command.Run()
-			if err != nil {
-				tb.Errorf("failed to run command: '%v': %s", cmd, err.Error())
+			if _, err := runCmd(dir, cmd...); err != nil {
+				return err
 			}
 		}
 
-		// Change to coreboot submodule
-		tb.Chdir(filepath.Join(repoPath, "coreboot"))
+		return fetchAndCheckout(filepath.Join(dir, opts.dirName), opts)
+	})
 
-		if opts.fetch || opts.tag != "" {
-			// Fetch
-			cmds := [][]string{
-				{"git", "fetch", "-a"},
-				{"git", "fetch", "-t"},
-			}
-			for _, cmd := range cmds {
-				command := exec.Command(cmd[0], cmd[1:]...)
-
-				err = command.Run()
-				if err != nil {
-					tb.Errorf("failed to 'git fetch': %s", err.Error())
-				}
-			}
-		}
-
-		if opts.tag != "" {
-			// Checkout tag
-			cmd := exec.Command("git", "checkout", opts.tag)
-
-			err = cmd.Run()
-			if err != nil {
-				tb.Errorf("failed to 'git checkout %s': %s", opts.tag, err.Error())
-			}
-		}
-
-		// Init git submodules
-		cmd := exec.Command("git", "submodule", "update", "--init", "--checkout")
-
-		err = cmd.Run()
-		if err != nil {
-			tb.Errorf("failed to init git submodules: %s", err.Error())
-		}
-	}
-
-	if errors.Is(filesystem.CheckFileExists(repoPath), os.ErrNotExist) {
-		tb.Errorf("dir does not exists '%s'", repoPath)
-	}
-
-	if errors.Is(filesystem.CheckFileExists(filepath.Join(repoPath, ".git")), os.ErrNotExist) {
-		tb.Errorf("dir does not exists '%s/%s'", repoPath, ".git")
-	}
-
-	if errors.Is(filesystem.CheckFileExists(filepath.Join(repoPath, "coreboot")), os.ErrNotExist) {
-		tb.Errorf("dir does not exists '%s/%s'", repoPath, "coreboot")
-	}
-
-	// Copy repository into destination
-	err = filesystem.CopyDir(repoPath, opts.destination)
-	if err != nil {
-		tb.Errorf("failed to copy git repository from cache: %s", err.Error())
-	}
+	copyFromCache(tb, repoPath, opts.destination)
 }
 
 func TestCorebootSubmodule(t *testing.T) {
@@ -504,6 +385,7 @@ func TestCorebootSubmodule(t *testing.T) {
 		universalOptions   UniversalOpts
 		envVars            map[string]string
 		versionFileContent string
+		dirty              bool
 		versionRegex       string
 		wantErr            error
 	}{
@@ -543,7 +425,7 @@ func TestCorebootSubmodule(t *testing.T) {
 			},
 			universalOptions:   optionsUniversal,
 			versionFileContent: "",
-			versionRegex:       `4\.19`,
+			versionRegex:       `^4\.19$`,
 			wantErr:            nil,
 		},
 		{
@@ -555,7 +437,8 @@ func TestCorebootSubmodule(t *testing.T) {
 			},
 			universalOptions:   optionsUniversal,
 			versionFileContent: "",
-			versionRegex:       `4\.19\-dirty`,
+			dirty:              true,
+			versionRegex:       `^4\.19-dirty$`,
 			wantErr:            nil,
 		},
 	}
@@ -563,7 +446,7 @@ func TestCorebootSubmodule(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
 			client, err := dagger.Connect(ctx, dagger.WithLogOutput(os.Stdout))
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to connect to dagger")
 
 			defer client.Close()
 
@@ -580,7 +463,7 @@ func TestCorebootSubmodule(t *testing.T) {
 
 			// Change current working directory
 			pwd, err := os.Getwd()
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			t.Chdir(tmpDir)
 
 			// Clone coreboot repo
@@ -596,19 +479,19 @@ func TestCorebootSubmodule(t *testing.T) {
 
 			// Copy over defconfig file into tmpDir
 			repoRootPath, err := filepath.Abs(filepath.Join(pwd, "../../.."))
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			//   repoPath = path to end user repository (in this case somewhere in /tmp)
 			//   repoRootPath    = path to our repository with this code (contains configuration files for testing)
 			err = filesystem.CopyFile(
 				filepath.Join(repoRootPath, fmt.Sprintf("tests/coreboot_%s/seabios.defconfig", tc.corebootVersion)),
 				filepath.Join(tmpDir, tc.corebootOptions.DefconfigPath),
 			)
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to copy defconfig")
 
 			// Artifacts
 			outputPath := filepath.Join(tmpDir, tc.corebootOptions.OutputDir)
 			err = os.MkdirAll(outputPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			tc.corebootOptions.OutputDir = outputPath
 			outputPathUniversal := filepath.Join(tmpDir, tc.universalOptions.OutputDir)
@@ -622,36 +505,34 @@ func TestCorebootSubmodule(t *testing.T) {
 
 			// Make version file if required
 			if tc.versionFileContent != "" {
-				assert.NoError(t, os.WriteFile(filepath.Join(projectName, dirName, ".coreboot-version"), []byte(tc.versionFileContent), 0o666))
+				require.NoError(t, os.WriteFile(filepath.Join(projectName, dirName, ".coreboot-version"), []byte(tc.versionFileContent), 0o666))
+			}
+
+			// Change a tracked file, so that 'git describe --dirty' reports a dirty tree
+			if tc.dirty {
+				readme, err := os.OpenFile(filepath.Join(projectName, dirName, "README.md"), os.O_APPEND|os.O_WRONLY, 0)
+				require.NoError(t, err)
+				_, err = readme.WriteString("\ndirty\n")
+				require.NoError(t, errors.Join(err, readme.Close()))
 			}
 
 			// Try to build coreboot
 			err = tc.corebootOptions.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr, "coreboot build returned an unexpected result")
+
+			if tc.wantErr != nil {
+				return
+			}
 
 			// Check artifacts
-			if tc.wantErr == nil {
-				assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "coreboot.rom")), os.ErrExist)
-				assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "defconfig")), os.ErrExist)
-			}
+			assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "coreboot.rom")), os.ErrExist)
+			assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "defconfig")), os.ErrExist)
 
 			// Check coreboot version
 			err = tc.universalOptions.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.NoError(t, err, "failed to extract build_info from coreboot.rom")
 
-			// Check file with coreboot version exists
-			corebootVersionFile := filepath.Join(outputPathUniversal, "build_info.txt")
-			assert.ErrorIs(t, filesystem.CheckFileExists(corebootVersionFile), os.ErrExist)
-
-			// Find the coreboot version
-			corebootVersionFileContent, err := os.ReadFile(corebootVersionFile)
-			assert.NoError(t, err)
-
-			versionEntryPatter := regexp.MustCompile(`COREBOOT_VERSION: (.*)`)
-			version := string(versionEntryPatter.FindSubmatch(corebootVersionFileContent)[1])
-
-			versionPattern := regexp.MustCompile(tc.versionRegex)
-			assert.Truef(t, versionPattern.MatchString(version), "found version '%s' does not match expected regex '%s'", version, tc.versionRegex)
+			checkCorebootVersion(t, filepath.Join(outputPathUniversal, "build_info.txt"), tc.versionRegex)
 		})
 	}
 }

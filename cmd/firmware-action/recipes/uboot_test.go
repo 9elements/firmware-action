@@ -8,13 +8,13 @@ package recipes
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
 	"dagger.io/dagger"
 	"github.com/9elements/firmware-action/cmd/firmware-action/filesystem"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUBoot(t *testing.T) {
@@ -24,7 +24,7 @@ func TestUBoot(t *testing.T) {
 	}
 
 	pwd, err := os.Getwd()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	UBootOpts := UBootOpts{
 		CommonOpts: CommonOpts{
@@ -53,7 +53,7 @@ func TestUBoot(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
 			client, err := dagger.Connect(ctx, dagger.WithLogOutput(os.Stdout))
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to connect to dagger")
 
 			defer client.Close()
 
@@ -67,38 +67,37 @@ func TestUBoot(t *testing.T) {
 			// Change current working directory
 			t.Chdir(tmpDir)
 
-			// Clone coreboot repo
-			cmd := exec.Command("bash", "-c", fmt.Sprintf("git clone https://source.denx.de/u-boot/u-boot.git; cd u-boot; git fetch -a; git checkout v%s", tc.uBootVersion))
-			err = cmd.Run()
-			assert.NoError(t, err)
+			// Clone u-boot repo
+			_, err = runCmd(tmpDir, "git", "clone", "--branch", fmt.Sprintf("v%s", tc.uBootVersion), "--depth", "1", "https://source.denx.de/u-boot/u-boot.git")
+			require.NoError(t, err)
 
-			// Copy over defconfig file into tmpDir/linux
+			// Copy over defconfig file into tmpDir
 			defconfigPath := filepath.Join(tmpDir, myUBootOpts.DefconfigPath)
 			repoRootPath, err := filepath.Abs(filepath.Join(pwd, "../../.."))
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			//   common.RepoPath = path to end user repository (in this case somewhere in /tmp)
 			//   repoRootPath    = path to our repository with this code (contains configuration files for testing)
 			defconfigLocalPath, err := filepath.Abs(filepath.Join(
 				repoRootPath,
 				fmt.Sprintf("tests/uboot_%s/uboot.defconfig", tc.uBootVersion),
 			))
-			assert.NoErrorf(t, err, "encountered issue with missing files, is '%s' the root of the repo?", repoRootPath)
+			require.NoErrorf(t, err, "encountered issue with missing files, is '%s' the root of the repo?", repoRootPath)
 			err = filesystem.CopyFile(
 				defconfigLocalPath,
 				defconfigPath,
 			)
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to copy defconfig")
 
 			// Artifacts
 			outputPath := filepath.Join(tmpDir, myUBootOpts.OutputDir)
 			err = os.MkdirAll(outputPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			myUBootOpts.OutputDir = outputPath
 
-			// Try to build u-boot initramfs
+			// Try to build u-boot
 			err = myUBootOpts.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr, "u-boot build returned an unexpected result")
 
 			// Check artifacts
 			assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "u-boot")), os.ErrExist)

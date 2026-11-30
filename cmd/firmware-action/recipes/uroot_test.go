@@ -8,13 +8,13 @@ package recipes
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
 	"dagger.io/dagger"
 	"github.com/9elements/firmware-action/cmd/firmware-action/filesystem"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestURoot(t *testing.T) {
@@ -49,7 +49,7 @@ func TestURoot(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := t.Context()
 			client, err := dagger.Connect(ctx, dagger.WithLogOutput(os.Stdout))
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to connect to dagger")
 
 			defer client.Close()
 
@@ -64,21 +64,20 @@ func TestURoot(t *testing.T) {
 			// Change current working directory
 			t.Chdir(tmpDir)
 
-			// Clone coreboot repo
-			cmd := exec.Command("git", "clone", "--branch", fmt.Sprintf("v%s", tc.uRootVersion), "--depth", "1", "https://github.com/u-root/u-root.git")
-			err = cmd.Run()
-			assert.NoError(t, err)
+			// Clone u-root repo
+			_, err = runCmd(tmpDir, "git", "clone", "--branch", fmt.Sprintf("v%s", tc.uRootVersion), "--depth", "1", "https://github.com/u-root/u-root.git")
+			require.NoError(t, err)
 
 			// Artifacts
 			outputPath := filepath.Join(tmpDir, myURootOpts.OutputDir)
 			err = os.MkdirAll(outputPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			myURootOpts.OutputDir = outputPath
 
 			// Try to build u-root initramfs
 			err = myURootOpts.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr, "u-root build returned an unexpected result")
 
 			// Check artifacts
 			assert.ErrorIs(t, filesystem.CheckFileExists(filepath.Join(outputPath, "initramfs.cpio")), os.ErrExist)

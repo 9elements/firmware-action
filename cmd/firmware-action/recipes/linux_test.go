@@ -6,10 +6,11 @@
 package recipes
 
 import (
-	"errors"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/9elements/firmware-action/cmd/firmware-action/filesystem"
 	"github.com/Masterminds/semver"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLinux(t *testing.T) {
@@ -26,7 +28,7 @@ func TestLinux(t *testing.T) {
 	}
 
 	pwd, err := os.Getwd()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	linuxOpts := LinuxOpts{
 		CommonOpts: CommonOpts{
@@ -67,10 +69,10 @@ func TestLinux(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			linuxVersion, err := semver.NewVersion(tc.linuxVersion)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			ctx := t.Context()
 			client, err := dagger.Connect(ctx, dagger.WithLogOutput(os.Stdout))
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to connect to dagger")
 
 			defer client.Close()
 
@@ -82,66 +84,41 @@ func TestLinux(t *testing.T) {
 			myLinuxOpts.Arch = tc.arch
 			myLinuxOpts.RepoPath = filepath.Join(tmpDir, "linux")
 
-			// Create __tmp_files__ directory to store source-code of Linux Kernel
-			// mostly useful for repeated local-run tests to save bandwidth and time
-			tmpFiles := filepath.Join(os.TempDir(), "__firmware-action_tmp_files__")
-			err = os.MkdirAll(tmpFiles, 0o750)
-			assert.NoError(t, err)
-			t.Chdir(tmpFiles)
-
-			// Download linux source code to __tmp_files__
-			var commands [][]string
-			// TODO: make these commands OS independent
-			if errors.Is(filesystem.CheckFileExists(fmt.Sprintf("linux-%s", tc.linuxVersion)), os.ErrNotExist) {
-				commands = [][]string{
-					// Get Linux Kernel sources
-					{"wget", "--quiet", fmt.Sprintf("https://cdn.kernel.org/pub/linux/kernel/v%d.x/linux-%s.tar.xz", linuxVersion.Major(), tc.linuxVersion)},
-					{"wget", "--quiet", fmt.Sprintf("https://cdn.kernel.org/pub/linux/kernel/v%d.x/linux-%s.tar.sign", linuxVersion.Major(), tc.linuxVersion)},
-					// un-xz
-					{"unxz", "--keep", fmt.Sprintf("linux-%s.tar.xz", tc.linuxVersion)},
-					// GPG verify
-					{"gpg2", "--locate-keys", "torvalds@kernel.org", "gregkh@kernel.org"},
-					{"gpg2", "--verify", fmt.Sprintf("linux-%s.tar.sign", tc.linuxVersion)},
-					// un-tar
-					{"tar", "-xvf", fmt.Sprintf("linux-%s.tar", tc.linuxVersion)},
-				}
-			}
-			//   always copy from __tmp_files__ to tmpDir for each test
-			commands = append(commands, []string{"cp", "-r", fmt.Sprintf("linux-%s", tc.linuxVersion), myLinuxOpts.RepoPath})
-			for _, cmd := range commands {
-				err = exec.Command(cmd[0], cmd[1:]...).Run()
-				assert.NoError(t, err)
-			}
+			// Extract Linux Kernel sources from the cached tarball
+			tarball := linuxTarballToCache(t, linuxVersion, tc.linuxVersion)
+			require.NoError(t, os.MkdirAll(myLinuxOpts.RepoPath, 0o750))
+			_, err = runCmd(myLinuxOpts.RepoPath, "tar", "--extract", "--strip-components=1", "--file", tarball)
+			require.NoError(t, err, "failed to extract Linux Kernel sources (check free disk space and quota in '%s')", os.TempDir())
 
 			t.Chdir(myLinuxOpts.RepoPath)
 
 			// Copy over defconfig file into tmpDir/linux
 			defconfigPath := filepath.Join(myLinuxOpts.RepoPath, myLinuxOpts.DefconfigPath)
 			repoRootPath, err := filepath.Abs(filepath.Join(pwd, "../../.."))
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			//   common.RepoPath = path to end user repository (in this case somewhere in /tmp)
 			//   repoRootPath    = path to our repository with this code (contains configuration files for testing)
 			defconfigLocalPath, err := filepath.Abs(filepath.Join(
 				repoRootPath,
 				fmt.Sprintf("tests/linux_%d.%d/linux.defconfig", linuxVersion.Major(), linuxVersion.Minor()),
 			))
-			assert.NoErrorf(t, err, "encountered issue with missing files, is '%s' the root of the repo?", repoRootPath)
+			require.NoErrorf(t, err, "encountered issue with missing files, is '%s' the root of the repo?", repoRootPath)
 			err = filesystem.CopyFile(
 				defconfigLocalPath,
 				defconfigPath,
 			)
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to copy defconfig")
 
 			// Artifacts
 			outputPath := filepath.Join(tmpDir, myLinuxOpts.OutputDir)
 			err = os.MkdirAll(outputPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			myLinuxOpts.OutputDir = outputPath
 
 			// Try to build linux kernel
 			err = myLinuxOpts.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr, "Linux Kernel build returned an unexpected result")
 
 			// Check artifacts
 			if tc.wantErr == nil {
@@ -150,4 +127,85 @@ func TestLinux(t *testing.T) {
 			}
 		})
 	}
+}
+
+// linuxTarballToCache makes sure that the cache holds a GPG-verified tarball of the Linux Kernel.
+// The cache also holds the SHA-256 of the tarball, so later runs check its integrity offline.
+// It returns the path to the tarball.
+func linuxTarballToCache(tb testing.TB, version *semver.Version, versionString string) string {
+	tb.Helper()
+
+	name := fmt.Sprintf("linux-%s", versionString)
+	tarName := name + ".tar"
+	cachePath := cacheDir(name)
+
+	populateCache(tb, cachePath,
+		func(dir string) error {
+			return checkSha256(filepath.Join(dir, tarName))
+		},
+		func(dir string) error {
+			url := fmt.Sprintf("https://cdn.kernel.org/pub/linux/kernel/v%d.x/%s", version.Major(), name)
+			cmds := [][]string{
+				{"wget", "--quiet", url + ".tar.xz"},
+				{"wget", "--quiet", url + ".tar.sign"},
+				// The signature covers the uncompressed tarball
+				{"unxz", tarName + ".xz"},
+				{"gpg2", "--locate-keys", "torvalds@kernel.org", "gregkh@kernel.org"},
+				{"gpg2", "--verify", name + ".tar.sign", tarName},
+			}
+			for _, cmd := range cmds {
+				if _, err := runCmd(dir, cmd...); err != nil {
+					return err
+				}
+			}
+
+			return writeSha256(filepath.Join(dir, tarName))
+		},
+	)
+
+	return filepath.Join(cachePath, tarName)
+}
+
+func fileSha256(path string) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// writeSha256 writes the SHA-256 of path into path.sha256.
+func writeSha256(path string) error {
+	sum, err := fileSha256(path)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(path+".sha256", []byte(sum), 0o600)
+}
+
+// checkSha256 returns an error if path does not match the SHA-256 in path.sha256.
+func checkSha256(path string) error {
+	want, err := os.ReadFile(path + ".sha256")
+	if err != nil {
+		return err
+	}
+
+	got, err := fileSha256(path)
+	if err != nil {
+		return err
+	}
+
+	if got != string(want) {
+		return fmt.Errorf("SHA-256 of '%s' is '%s', expected '%s'", path, got, want)
+	}
+
+	return nil
 }

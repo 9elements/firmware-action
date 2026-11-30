@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -19,6 +18,7 @@ import (
 	"github.com/9elements/firmware-action/cmd/firmware-action/filesystem"
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestExtractSizeFromString(t *testing.T) {
@@ -200,11 +200,7 @@ func TestStitching(t *testing.T) {
 	}
 
 	// Download blobs (contains example IFD.bin)
-	blobDir := filepath.Join(os.TempDir(), "__firmware-action_tmp_files__/blobs")
-	if _, err := os.Stat(blobDir); os.IsNotExist(err) {
-		err := exec.Command("git", "clone", "https://review.coreboot.org/blobs.git", blobDir).Run()
-		assert.NoError(t, err)
-	}
+	blobDir := gitCloneToCache(t, "blobs", "https://review.coreboot.org/blobs.git", "")
 
 	testCases := []struct {
 		name           string
@@ -350,11 +346,11 @@ func TestStitching(t *testing.T) {
 			tc.stitchingOpts.RepoPath = filepath.Join(tmpDir, "stitch")
 			//   make repo dir
 			err := os.Mkdir(tc.stitchingOpts.RepoPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			outputPath := filepath.Join(tmpDir, tc.stitchingOpts.OutputDir)
 			err = os.MkdirAll(outputPath, os.ModePerm)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			// Change current working directory
 			t.Chdir(tmpDir)
@@ -362,18 +358,18 @@ func TestStitching(t *testing.T) {
 			// Move files
 			for i := range tc.files {
 				err = tc.files[i].MakeMe()
-				assert.NoError(t, err)
+				require.NoError(t, err, "failed to prepare file '%s'", tc.files[i].Path)
 			}
 
 			// Stitch
 			ctx := t.Context()
 			client, err := dagger.Connect(ctx, dagger.WithLogOutput(os.Stdout))
-			assert.NoError(t, err)
+			require.NoError(t, err, "failed to connect to dagger")
 
 			defer client.Close()
 
 			err = tc.stitchingOpts.buildFirmware(ctx, client)
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr, "stitching returned an unexpected result")
 
 			if tc.wantErr != nil {
 				return
