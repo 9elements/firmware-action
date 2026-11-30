@@ -29,13 +29,13 @@ func TestLinux(t *testing.T) {
 	require.NoError(t, err)
 
 	linuxOpts := LinuxOpts{
-		CommonOpts: CommonOpts{
-			OutputDir: "output",
-			ContainerOutputFiles: []string{
-				"vmlinux",
-				"defconfig",
-			},
+		// CommonOpts
+		OutputDir: "output",
+		ContainerOutputFiles: []string{
+			"vmlinux",
+			"defconfig",
 		},
+		// LinuxOpts
 		DefconfigPath: "custom_defconfig",
 	}
 

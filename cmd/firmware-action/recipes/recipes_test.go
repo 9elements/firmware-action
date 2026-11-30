@@ -68,22 +68,21 @@ func TestExecuteSkipAndMissing(t *testing.T) {
 	myConfig := Config{
 		Coreboot: map[string]CorebootOpts{
 			target: {
+				// CorebootOpts
 				Depends: []string{depends},
-				CommonOpts: CommonOpts{
-					OutputDir: outputDir,
-					ContainerOutputFiles: []string{
-						"build/coreboot.rom",
-						"defconfig",
-					},
+				// CommonOpts
+				OutputDir: outputDir,
+				ContainerOutputFiles: []string{
+					"build/coreboot.rom",
+					"defconfig",
 				},
 			},
 			depends: {
-				CommonOpts: CommonOpts{
-					OutputDir: outputDir2,
-					ContainerOutputFiles: []string{
-						"build/coreboot.rom",
-						"defconfig",
-					},
+				// CommonOpts
+				OutputDir: outputDir2,
+				ContainerOutputFiles: []string{
+					"build/coreboot.rom",
+					"defconfig",
 				},
 			},
 		},

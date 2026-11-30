@@ -37,9 +37,8 @@ func TestEdk2(t *testing.T) {
 			edk2Options: Edk2Opts{
 				CommonOpts:    common,
 				DefconfigPath: "defconfig",
-				Edk2Specific: Edk2Specific{
-					BuildCommand: "set -Eeo pipefail; source ./edksetup.sh; build -a X64 -p UefiPayloadPkg/UefiPayloadPkg.dsc -b DEBUG -t GCC5",
-				},
+				// Edk2Specific
+				BuildCommand: "set -Eeo pipefail; source ./edksetup.sh; build -a X64 -p UefiPayloadPkg/UefiPayloadPkg.dsc -b DEBUG -t GCC5",
 			},
 			version:    "edk2-stable202105",
 			gccVersion: "GCC5",

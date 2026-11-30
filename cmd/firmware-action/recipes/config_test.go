@@ -246,23 +246,23 @@ func TestValidateConfigNestedOutputDirs(t *testing.T) {
 			opts: Config{
 				Coreboot: map[string]CorebootOpts{
 					"coreboot-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output-coreboot/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output-coreboot/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// CorebootOpts
 						DefconfigPath: "dummy",
 					},
 				},
 				Linux: map[string]LinuxOpts{
 					"linux-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output-linux/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output-linux/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// LinuxOpts
 						DefconfigPath: "dummy",
 					},
 				},
@@ -274,23 +274,23 @@ func TestValidateConfigNestedOutputDirs(t *testing.T) {
 			opts: Config{
 				Coreboot: map[string]CorebootOpts{
 					"coreboot-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output/coreboot/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output/coreboot/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// CorebootOpts
 						DefconfigPath: "dummy",
 					},
 				},
 				Linux: map[string]LinuxOpts{
 					"linux-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output/linux/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output/linux/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// LinuxOpts
 						DefconfigPath: "dummy",
 					},
 				},
@@ -302,23 +302,23 @@ func TestValidateConfigNestedOutputDirs(t *testing.T) {
 			opts: Config{
 				Coreboot: map[string]CorebootOpts{
 					"coreboot-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// CorebootOpts
 						DefconfigPath: "dummy",
 					},
 				},
 				Linux: map[string]LinuxOpts{
 					"linux-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output/linux/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output/linux/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// LinuxOpts
 						DefconfigPath: "dummy",
 					},
 				},
@@ -330,23 +330,23 @@ func TestValidateConfigNestedOutputDirs(t *testing.T) {
 			opts: Config{
 				Coreboot: map[string]CorebootOpts{
 					"coreboot-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// CorebootOpts
 						DefconfigPath: "dummy",
 					},
 				},
 				Linux: map[string]LinuxOpts{
 					"linux-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// LinuxOpts
 						DefconfigPath: "dummy",
 					},
 				},
@@ -358,23 +358,23 @@ func TestValidateConfigNestedOutputDirs(t *testing.T) {
 			opts: Config{
 				Coreboot: map[string]CorebootOpts{
 					"coreboot-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output-dir/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output-dir/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// CorebootOpts
 						DefconfigPath: "dummy",
 					},
 				},
 				Linux: map[string]LinuxOpts{
 					"linux-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            commonDummy.SdkURL,
-							RepoPath:          commonDummy.RepoPath,
-							OutputDir:         "output-dir-extra/",
-							ContainerInputDir: commonDummy.ContainerInputDir,
-						},
+						// CommonOpts
+						SdkURL:            commonDummy.SdkURL,
+						RepoPath:          commonDummy.RepoPath,
+						OutputDir:         "output-dir-extra/",
+						ContainerInputDir: commonDummy.ContainerInputDir,
+						// LinuxOpts
 						DefconfigPath: "dummy",
 					},
 				},
@@ -538,12 +538,12 @@ func TestConfigEnvVars(t *testing.T) {
 			opts := Config{
 				Coreboot: map[string]CorebootOpts{
 					"coreboot-A": {
-						CommonOpts: CommonOpts{
-							SdkURL:            tc.url,
-							RepoPath:          "dummy/dir/",
-							OutputDir:         "dummy/dir/",
-							ContainerInputDir: "inputs/",
-						},
+						// CommonOpts
+						SdkURL:            tc.url,
+						RepoPath:          "dummy/dir/",
+						OutputDir:         "dummy/dir/",
+						ContainerInputDir: "inputs/",
+						// CorebootOpts
 						DefconfigPath: "dummy",
 					},
 				},
