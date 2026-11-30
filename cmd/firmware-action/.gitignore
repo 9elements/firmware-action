@@ -1,3 +1,4 @@
 action*
 # Added by goreleaser init:
 dist/
+*.out
