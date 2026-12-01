@@ -55,6 +55,20 @@ When `auto-artifact-download` is enabled (disabled by default), the action autom
 
 When recursively building a target with multiple dependencies in single job, it is possible that the CI runner will run out of disk space. The option `prune` is there to delete the docker containers and their volumes after each module is built, and container is no longer needed.
 
+## Free disk space
+
+GitHub-hosted runners come with a lot of pre-installed software that firmware builds do not use. Set the option `free-disk-space` to `'true'` to delete the largest parts before the build:
+- Android SDK
+- .NET
+- Haskell
+- CodeQL
+
+The option is disabled by default. It has an effect only on GitHub-hosted Linux runners, and not in jobs with `container:`. On other runners it prints a notice and does nothing, so that it does not delete software on your machine.
+
+The option deletes these directories with all their content. If an earlier step of your job installs .NET, Haskell or CodeQL, move that step after `firmware-action`.
+
+The other tools in the tool cache and the swap file stay. The log shows the free disk space before and after the clean-up.
+
 ## Complete Configuration Example
 
 For a complete example with all options:

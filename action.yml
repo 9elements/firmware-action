@@ -29,6 +29,13 @@ inputs:
       Enable this when building complex firmware stack in single job recursively and you are running out of disk space.
     required: false
     default: 'false'
+  free-disk-space:
+    description: |
+      Delete large pre-installed software (Android SDK, .NET, Haskell, CodeQL) from the runner before the build.
+      Enable this when the build runs out of disk space.
+      Works only on GitHub-hosted Linux runners outside of container jobs, elsewhere it prints a notice and does nothing.
+    required: false
+    default: 'false'
   debug:
     description: |
       Run the action with increased verbosity.
@@ -260,6 +267,34 @@ runs:
         echo ##[group]compile firmware-action
         go build -ldflags="-s -w" -o ../../../firmware-action.exe
         echo ##[endgroup]
+
+    #==================
+    # Free disk space
+    #==================
+    # Only on GitHub-hosted runners, on self-hosted runners this would delete software on the user's machine.
+    # Tool cache and swap are kept on purpose: 'setup-go' (compile mode) and later user steps
+    #   need the tool cache, and removing swap can kill a job without a clear error.
+
+    - name: free_disk_space
+      if: ${{ inputs.free-disk-space == 'true' }}
+      shell: bash
+      env:
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: |
+        if [ "${RUNNER_OS}" != 'Linux' ] || [ "${RUNNER_ENVIRONMENT}" != 'github-hosted' ] || [ -f /.dockerenv ]; then
+          echo "::notice::free-disk-space works only on GitHub-hosted Linux runners outside of container jobs, skipping"
+          exit 0
+        fi
+        echo "::group::free disk space"
+        df -h /
+        sudo rm -rf \
+          /opt/ghc \
+          /opt/hostedtoolcache/CodeQL \
+          /usr/local/.ghcup \
+          /usr/local/lib/android \
+          /usr/share/dotnet
+        df -h /
+        echo "::endgroup::"
 
     #================
     # CACHE: Restore
