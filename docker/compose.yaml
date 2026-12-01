@@ -2,7 +2,7 @@ services:
   #==================
   # coreboot
   #==================
-  # Source: https://review.coreboot.org/coreboot
+  # Source: https://review.coreboot.org/admin/repos/coreboot,tags
   coreboot_4.19:
     build:
       context: coreboot
@@ -62,6 +62,24 @@ services:
       context: coreboot
       args:
         - COREBOOT_VERSION=25.06
+        - SOURCE_IMAGE=ubuntu:noble
+  coreboot_25.09:
+    build:
+      context: coreboot
+      args:
+        - COREBOOT_VERSION=25.09
+        - SOURCE_IMAGE=ubuntu:noble
+  coreboot_25.12:
+    build:
+      context: coreboot
+      args:
+        - COREBOOT_VERSION=25.12
+        - SOURCE_IMAGE=ubuntu:noble
+  coreboot_26.03:
+    build:
+      context: coreboot
+      args:
+        - COREBOOT_VERSION=26.03
         - SOURCE_IMAGE=ubuntu:noble
   coreboot_26.06:
     build:
