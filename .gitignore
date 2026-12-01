@@ -16,3 +16,4 @@ docs/public/
 megalinter-reports/
 node_modules/
 output-*/
+kernelbuild
