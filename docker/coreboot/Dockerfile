@@ -86,5 +86,7 @@ ENV XGCCPATH=${TOOLSDIR}/coreboot/util/crossgcc/xgcc/bin/
 COPY coreboot-${COREBOOT_VERSION}/xgcc-${TARGETARCH} ${TOOLSDIR}/coreboot/util/crossgcc/xgcc
 # Add pre-compiled coreboot tools
 COPY coreboot-${COREBOOT_VERSION}/tools-${TARGETARCH} /usr/local/bin
-RUN git clone --depth 1 "https://github.com/platomav/MEAnalyzer.git" "${TOOLSDIR}/MEAnalyzer/"
+# BuildKit fetches the repository itself, so git does not run in an emulated (QEMU) container
+# checkov:skip=CKV_DOCKER_4: ADD with a git URL fetches a repository, COPY cannot do this
+ADD https://github.com/platomav/MEAnalyzer.git ${TOOLSDIR}/MEAnalyzer/
 
