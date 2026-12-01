@@ -61,15 +61,6 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Install deps
-        if: ${{ matrix.language == 'python' }}
-        run: |
-          curl -SL "$( curl -s https://api.github.com/repos/docker/compose/releases/latest | grep 'browser_download_url' | grep "docker-compose-linux-$(uname -m)" | grep -v '.sha256' | sed -E 's/.*https/https/g' | sed -E 's/\"//g' | grep -vE '.json$' )" -o docker-compose
-          sudo mv docker-compose /usr/local/bin/docker-compose
-          sudo chmod +x /usr/local/bin/docker-compose
-          docker-compose --version
-          docker-compose -f docker/compose.yaml config
-
       - name: Install Python dependencies
         if: ${{ matrix.language == 'python' }}
         run: |
