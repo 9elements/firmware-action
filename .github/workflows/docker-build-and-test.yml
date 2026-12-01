@@ -434,14 +434,26 @@ jobs:
       - name: Download coreboot toolchains from firmware-action-toolchains repository
         id: firmware-action-toolchains
         if: startsWith(matrix.dockerfile, 'coreboot')
+        env:
+          BASE_URL: 'https://github.com/9elements/firmware-action-toolchains/raw/refs/heads/main/coreboot/${{ steps.version.outputs.COREBOOT_VERSION }}'
+          COREBOOT_HASH: ${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}
         run: |
+          # Download a file and its checksum, retry from scratch if the checksum does not match
+          fetch() {
+            for attempt in 1 2 3; do
+              rm -f "$1" "$1.sha256"
+              if wget --no-verbose --tries=3 --timeout=60 "${BASE_URL}/$1" \
+                && wget --no-verbose --tries=3 --timeout=60 "${BASE_URL}/$1.sha256" \
+                && sha256sum -c "$1.sha256"; then
+                return 0
+              fi
+              echo "Attempt ${attempt} to download '$1' failed"
+            done
+            return 1
+          }
           for arch in "amd64" "arm64"; do
-            wget --continue --no-verbose --tries=3 "https://github.com/9elements/firmware-action-toolchains/raw/refs/heads/main/coreboot/${{ steps.version.outputs.COREBOOT_VERSION }}/${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}-${arch}-xgcc.tar"
-            wget --continue --no-verbose --tries=3 "https://github.com/9elements/firmware-action-toolchains/raw/refs/heads/main/coreboot/${{ steps.version.outputs.COREBOOT_VERSION }}/${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}-${arch}-xgcc.tar.sha256"
-            sha256sum -c "${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}-${arch}-xgcc.tar.sha256";
-            wget --continue --no-verbose --tries=3 "https://github.com/9elements/firmware-action-toolchains/raw/refs/heads/main/coreboot/${{ steps.version.outputs.COREBOOT_VERSION }}/${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}-${arch}-tools.tar"
-            wget --continue --no-verbose --tries=3 "https://github.com/9elements/firmware-action-toolchains/raw/refs/heads/main/coreboot/${{ steps.version.outputs.COREBOOT_VERSION }}/${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}-${arch}-tools.tar.sha256"
-            sha256sum -c "${{ steps.coreboot-hash.outputs.COREBOOT_HASH }}-${arch}-tools.tar.sha256";
+            fetch "${COREBOOT_HASH}-${arch}-xgcc.tar"
+            fetch "${COREBOOT_HASH}-${arch}-tools.tar"
           done
 
       - name: Prepare toolchains
@@ -497,6 +509,25 @@ jobs:
       - name: Install python dependencies
         run: pip install -r ./.dagger-ci/daggerci/requirements.txt
 
+      # The self-hosted runners share one Docker daemon. By default all jobs connect to the same
+      #   Dagger engine, so one engine crash fails every running job. And a Dagger client of another
+      #   version removes all containers named 'dagger-engine-*'.
+      # Run one engine per runner under a custom name instead. The name assumes that RUNNER_NAME
+      #   is unique per Docker daemon.
+      # The engine state lives in an anonymous volume, which '--rm' removes with the engine.
+      # Docs: https://docs.dagger.io/reference/configuration/custom-runner
+      - name: Start Dagger engine
+        run: |
+          DAGGER_VERSION="v$( sed -n 's/^dagger-io==//p' .dagger-ci/daggerci/requirements.txt )"
+          ENGINE_NAME="fa-dagger-${RUNNER_NAME//[^a-zA-Z0-9_.-]/-}"
+          docker rm -f "${ENGINE_NAME}" || true
+          docker run --detach --rm --privileged \
+            --name "${ENGINE_NAME}" \
+            "registry.dagger.io/engine:${DAGGER_VERSION}"
+          echo "ENGINE_NAME=${ENGINE_NAME}" >> "${GITHUB_ENV}"
+          echo "_EXPERIMENTAL_DAGGER_RUNNER_HOST=container://${ENGINE_NAME}" >> "${GITHUB_ENV}"
+        shell: bash
+
       - name: Run dagger pipeline
         timeout-minutes: 60
         run: |
@@ -513,6 +544,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Stop Dagger engine
+        if: always() && env.ENGINE_NAME != ''
+        run: docker rm -f "${ENGINE_NAME}" || true
 
   #====================
   # Re-run failed jobs
