@@ -122,7 +122,7 @@ jobs:
       - name: Get yq
         # the --no-check-certificate is needed because GitHub
         run: |
-          wget -q --no-check-certificate -O /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${{ matrix.arch }}
+          wget -q --tries=5 --waitretry=5 --retry-connrefused --no-check-certificate -O /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${{ matrix.arch }}
           chmod 755 /usr/local/bin/yq
       - name: Configure tzdata
         run: |
