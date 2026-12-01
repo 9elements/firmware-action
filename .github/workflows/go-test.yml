@@ -127,7 +127,7 @@ jobs:
           go-version: stable
 
       - name: Free Disk Space
-        uses: jlumbroso/free-disk-space@main
+        uses: lumbroso-commons/free-disk-space@v2
         with:
           # these default to true — turn off whatever you actually need
           android: true
