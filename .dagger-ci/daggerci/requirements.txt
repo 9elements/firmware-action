@@ -1,6 +1,7 @@
 anyio~=4.16
 certifi>=2026.11.20
-dagger-io~=0.21
+# Keep an exact pin: docker-build-and-test.yml reads it to pick the Dagger engine version
+dagger-io==0.21.12
 prettytable~=3.19
 pytest~=9.2
 pytest-benchmark~=5.3
