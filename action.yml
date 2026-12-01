@@ -242,6 +242,17 @@ runs:
       working-directory: ./firmware-action-compile/cmd/firmware-action
       run: |
         echo "::group::compile firmware-action"
+        # Retry the module download, the Go module proxy sometimes drops the connection
+        for attempt in 1 2 3; do
+          if go mod download; then
+            break
+          fi
+          if [ "${attempt}" -eq 3 ]; then
+            exit 1
+          fi
+          echo "Attempt ${attempt} to download Go modules failed, retrying"
+          sleep 10
+        done
         go build -ldflags="-s -w" -o ../../../firmware-action
         echo "::endgroup::"
 
