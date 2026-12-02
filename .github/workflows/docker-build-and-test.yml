@@ -515,6 +515,7 @@ jobs:
       # Run one engine per runner under a custom name instead. The name assumes that RUNNER_NAME
       #   is unique per Docker daemon.
       # The engine state lives in an anonymous volume, which '--rm' removes with the engine.
+      #   The engine needs a volume at /var/lib/dagger, because it cannot work efficiently on overlayfs.
       # Docs: https://docs.dagger.io/0.21/reference/configuration/custom-runner
       - name: Start Dagger engine
         run: |
@@ -522,6 +523,7 @@ jobs:
           ENGINE_NAME="fa-dagger-${RUNNER_NAME//[^a-zA-Z0-9_.-]/-}"
           docker rm -f "${ENGINE_NAME}" || true
           docker run --detach --rm --privileged \
+            --volume /var/lib/dagger \
             --name "${ENGINE_NAME}" \
             "registry.dagger.io/engine:${DAGGER_VERSION}"
           echo "ENGINE_NAME=${ENGINE_NAME}" >> "${GITHUB_ENV}"
