@@ -23,7 +23,7 @@ jobs:
       - go-test
     steps:
       - name: Check status
-        uses: re-actors/alls-green@release/v1
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
           allowed-skips: ${{ toJSON(needs) }}
           jobs: ${{ toJSON(needs) }}
@@ -36,16 +36,16 @@ jobs:
       - go-test
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # Caching is fine here, this workflow builds no release (it only uploads test coverage)
       - name: Setup Go
-        uses: actions/setup-go@v7 # zizmor: ignore[cache-poisoning]
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0 # zizmor: ignore[cache-poisoning]
         with:
           go-version: stable
       - name: Download coverage artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: cmd/firmware-action/coverage-reports
           merge-multiple: true
@@ -66,13 +66,13 @@ jobs:
           go tool cover -func=coverage-merged.out
 
       - name: Upload merged coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 'coverage-merged'
           path: 'cmd/firmware-action/coverage-merged.out'
 
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: 'coverage-merged.out'
@@ -90,10 +90,10 @@ jobs:
       changes: ${{ steps.filter.outputs.changes }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
@@ -121,15 +121,15 @@ jobs:
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Caching is fine here, this workflow builds no release (it only uploads test coverage)
       - name: Setup Go
-        uses: actions/setup-go@v7 # zizmor: ignore[cache-poisoning]
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0 # zizmor: ignore[cache-poisoning]
         with:
           go-version: stable
 
       - name: Free Disk Space
-        uses: lumbroso-commons/free-disk-space@v2
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
           # these default to true — turn off whatever you actually need
           android: true
@@ -148,27 +148,27 @@ jobs:
           go get -d ./...
 
       - name: Restore cached tmp files
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache-tmp-files
         with:
           path: /tmp/__firmware-action_tmp_files__
           key: go-test-${{ matrix.testregex }}-cache
 
       - name: Install Taskfile
-        uses: arduino/setup-task@v3
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
       - name: Run go test
         run: |
           task test:resource-hogs:${{ matrix.testregex }}
 
       - name: Store tmp files
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.cache-tmp-files.outputs.cache-hit != 'true'
         with:
           path: /tmp/__firmware-action_tmp_files__
           key: go-test-${{ matrix.testregex }}-cache
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 'coverage-${{ matrix.testregex }}'
           path: 'cmd/firmware-action/coverage-${{ matrix.testregex }}.out'
@@ -180,10 +180,10 @@ jobs:
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Caching is fine here, this workflow builds no release (it only uploads test coverage)
       - name: Setup Go
-        uses: actions/setup-go@v7 # zizmor: ignore[cache-poisoning]
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0 # zizmor: ignore[cache-poisoning]
         with:
           go-version: stable
       - name: Install go dependencies
@@ -191,13 +191,13 @@ jobs:
           cd cmd/firmware-action
           go get -d ./...
       - name: Install Taskfile
-        uses: arduino/setup-task@v3
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
       - name: Run go test
         run: |
           task test:short
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 'coverage-short'
           path: 'cmd/firmware-action/coverage-short.out'
