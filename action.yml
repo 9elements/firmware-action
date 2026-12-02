@@ -189,10 +189,10 @@ runs:
       shell: bash
       run: |
         echo "::group::curl firmware-action"
+        trap 'echo "::endgroup::"' EXIT
         curl -L -o "${{ steps.filename.outputs.filename }}" "${{ steps.url.outputs.url }}"
         tar -xvzf "${{ steps.filename.outputs.filename }}"
         chmod +x firmware-action
-        echo "::endgroup::"
       # chmod should not be necessary, but just to be safe
 
     # Compile
@@ -214,17 +214,17 @@ runs:
       shell: bash
       run: |
         echo "::group::git clone firmware-action"
+        trap 'echo "::endgroup::"' EXIT
         git clone -n --depth=1 --filter=tree:0 --branch "${{ inputs.version }}" https://github.com/9elements/firmware-action.git ./firmware-action-compile
-        echo "::endgroup::"
     - name: sparse_checkout
       if: ${{ inputs.compile == 'true' && steps.check_dir.outputs.exists == 'false' }}
       shell: bash
       working-directory: ./firmware-action-compile
       run: |
         echo "::group::sparse checkout"
+        trap 'echo "::endgroup::"' EXIT
         git sparse-checkout set --no-cone /cmd
         git checkout
-        echo "::endgroup::"
     # Compile / symlink
     #   this use-case is for firmware-action examples (the source-code is already in the working directory)
     - name: create_symlink
@@ -232,9 +232,9 @@ runs:
       shell: bash
       run: |
         echo "::group::create symlink"
+        trap 'echo "::endgroup::"' EXIT
         mkdir -p ./firmware-action-compile/cmd
         ln -s ../../cmd/firmware-action ./firmware-action-compile/cmd/
-        echo "::endgroup::"
     # Compile / go build
     - name: compile_unix
       if: ${{ ( runner.os == 'Linux' || runner.os == 'macOS' ) && inputs.compile == 'true' }}
@@ -242,6 +242,7 @@ runs:
       working-directory: ./firmware-action-compile/cmd/firmware-action
       run: |
         echo "::group::compile firmware-action"
+        trap 'echo "::endgroup::"' EXIT
         # Retry the module download, the Go module proxy sometimes drops the connection
         for attempt in 1 2 3; do
           if go mod download; then
@@ -254,7 +255,6 @@ runs:
           sleep 10
         done
         go build -ldflags="-s -w" -o ../../../firmware-action
-        echo "::endgroup::"
 
     #================================================
     # Acquire firmware-action executable for Windows
@@ -264,10 +264,13 @@ runs:
       if: ${{ runner.os == 'Windows' && inputs.compile == 'false' }}
       shell: pwsh
       run: |
-        echo ##[group]fetch
-        Invoke-WebRequest -Uri "${{ steps.url.outputs.url }}" -OutFile "${{ steps.filename.outputs.filename }}"
-        Expand-Archive -Path "${{ steps.filename.outputs.filename }}" -DestinationPath .\
-        echo ##[endgroup]
+        Write-Output "::group::fetch"
+        try {
+          Invoke-WebRequest -Uri "${{ steps.url.outputs.url }}" -OutFile "${{ steps.filename.outputs.filename }}"
+          Expand-Archive -Path "${{ steps.filename.outputs.filename }}" -DestinationPath .\
+        } finally {
+          Write-Output "::endgroup::"
+        }
     # - name: git_clone_for_compilation
     # TODO
     - name: compile_windows
@@ -275,9 +278,12 @@ runs:
       shell: pwsh
       working-directory: ./cmd/firmware-action
       run: |
-        echo ##[group]compile firmware-action
-        go build -ldflags="-s -w" -o ../../../firmware-action.exe
-        echo ##[endgroup]
+        Write-Output "::group::compile firmware-action"
+        try {
+          go build -ldflags="-s -w" -o ../../../firmware-action.exe
+        } finally {
+          Write-Output "::endgroup::"
+        }
 
     #==================
     # Free disk space
@@ -297,6 +303,7 @@ runs:
           exit 0
         fi
         echo "::group::free disk space"
+        trap 'echo "::endgroup::"' EXIT
         df -h /
         sudo rm -rf \
           /opt/ghc \
@@ -305,7 +312,6 @@ runs:
           /usr/local/lib/android \
           /usr/share/dotnet
         df -h /
-        echo "::endgroup::"
 
     #================
     # CACHE: Restore
@@ -379,6 +385,7 @@ runs:
       shell: bash
       run: |
         echo "::group::merge"
+        trap 'echo "::endgroup::"' EXIT
         mkdir -p .firmware-action/
         # Check if firmware-action2 directory exists and has content
         if [ -d ".firmware-action2/" ] && [ "$(ls -A .firmware-action2/ 2>/dev/null)" ]; then
@@ -389,7 +396,6 @@ runs:
         else
           echo "No downloaded artifacts found in .firmware-action2/"
         fi
-        echo "::endgroup::"
 
     - name: unpack_cached_files
       shell: bash
@@ -397,6 +403,7 @@ runs:
       run: |
         if [ -d ".firmware-action/artifacts" ] && [ -n "$(ls -A .firmware-action/artifacts/ 2>/dev/null)" ]; then
           echo "::group::Unpacking cached artifacts"
+          trap 'echo "::endgroup::"' EXIT
 
           # Process each artifact directory
           for ARTIFACT in .firmware-action/artifacts/*; do
@@ -426,7 +433,6 @@ runs:
               mv "${ARTIFACT}" ./
             fi
           done
-          echo "::endgroup::"
         fi
 
     #=================================
