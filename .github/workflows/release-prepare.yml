@@ -16,7 +16,8 @@ jobs:
     name: version_bump
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      # TODO: try persist-credentials: false, create-pull-request should set up its own credentials
+      - name: Checkout # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

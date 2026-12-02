@@ -52,6 +52,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: get-matrix
         id: get-matrix
         run: |
@@ -70,6 +72,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: get-matrix
         id: get-matrix
         run: |
@@ -129,6 +133,8 @@ jobs:
           dpkg-reconfigure --frontend noninteractive tzdata
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Get coreboot version
         id: version
         run: |
@@ -324,7 +330,9 @@ jobs:
             ${{ steps.tar-filename-tools.outputs.TAR_FILENAME }}.sha256
           key: ${{ steps.cache-tools-key.outputs.CACHE_KEY }}
 
-      - name: Checkout
+      # TODO: try persist-credentials: false, create-pull-request should set up its own credentials,
+      #   but check that the git-lfs push still works
+      - name: Checkout # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.toolchains-exist.outputs.EXIST == 'false' || steps.tools-exist.outputs.EXIST == 'false'
         with:
@@ -396,6 +404,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Get coreboot version
         id: version
@@ -581,6 +591,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: ci-auto-rerun-failed-jobs via ${{ env.github_repo || github.repository }}
         run: >

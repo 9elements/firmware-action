@@ -1,9 +1,0 @@
----
-# zizmor configuration
-# Docs: https://docs.zizmor.sh/configuration/
-rules:
-  artipacked:
-    remap:
-      # With hash-pinned actions/checkout, zizmor cannot see that we use v6+ (which stores the
-      # credentials outside of the repository), so it rates these findings too high
-      severity: low
