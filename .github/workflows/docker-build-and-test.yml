@@ -99,7 +99,7 @@ jobs:
       matrix:
         arch: ['amd64', 'arm64']
         dockerfile: ${{ fromJson(needs.get-matrix-coreboot.outputs.matrix) }}
-    runs-on: ${{ matrix.arch == 'arm64' && 'ARM64' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     container:
       # At the time of writing (2024-10) we cannot use ubuntu:noble as it is broken
       image: ubuntu:jammy
