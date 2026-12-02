@@ -25,9 +25,11 @@ jobs:
       contents: write # To create a new release
     if: startsWith(github.event.pull_request.title, 'Release:') && github.event.pull_request.merged == true
     steps:
+      # Check out the exact commit of the merged release PR. Later commits on main must not get into the release.
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
           fetch-tags: true
       - name: Setup go
@@ -50,11 +52,9 @@ jobs:
       - name: Create tag
         run: |
           NEXT_VERSION=${{ steps.get_version.outputs.version }}
-          git pull
           git tag -a "${NEXT_VERSION}" -m "${NEXT_VERSION}"
           git tag -a "cmd/firmware-action/${NEXT_VERSION}" -m "${NEXT_VERSION}"
-          git push --follow-tags
-          git checkout "${NEXT_VERSION}"
+          git push origin "${NEXT_VERSION}" "cmd/firmware-action/${NEXT_VERSION}"
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
@@ -87,6 +87,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
           fetch-tags: true
 
