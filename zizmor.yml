@@ -1,0 +1,9 @@
+---
+# zizmor configuration
+# Docs: https://docs.zizmor.sh/configuration/
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Temporary: allow version tags until all actions are pinned by commit hash
+        '*': ref-pin
