@@ -45,7 +45,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v7
+      # Caching is fine here, this workflow builds no release
+      - uses: actions/setup-go@v7 # zizmor: ignore[cache-poisoning]
         with:
           go-version: stable
       - name: MegaLinter
