@@ -36,6 +36,8 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: stable
+          # Build release binaries from a clean state, a poisoned cache must not get into the release
+          cache: false
 
       - name: Set up Git
         run: |
