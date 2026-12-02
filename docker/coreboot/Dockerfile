@@ -88,5 +88,5 @@ COPY coreboot-${COREBOOT_VERSION}/xgcc-${TARGETARCH} ${TOOLSDIR}/coreboot/util/c
 COPY coreboot-${COREBOOT_VERSION}/tools-${TARGETARCH} /usr/local/bin
 # BuildKit fetches the repository itself, so git does not run in an emulated (QEMU) container
 # checkov:skip=CKV_DOCKER_4: ADD with a git URL fetches a repository, COPY cannot do this
-ADD https://github.com/platomav/MEAnalyzer.git ${TOOLSDIR}/MEAnalyzer/
+ADD --keep-git-dir=true https://github.com/platomav/MEAnalyzer.git ${TOOLSDIR}/MEAnalyzer/
 
