@@ -132,7 +132,9 @@ jobs:
       - name: Get coreboot version
         id: version
         run: |
-          yq -r '.services.["${{ matrix.dockerfile }}"].build.args[] | select(test("COREBOOT_VERSION=.*"))' docker/compose.yaml >> "${GITHUB_OUTPUT}"
+          yq -r '.services.["'"${DOCKERFILE}"'"].build.args[] | select(test("COREBOOT_VERSION=.*"))' docker/compose.yaml >> "${GITHUB_OUTPUT}"
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
 
       - name: Restore cached coreboot repo
         uses: actions/cache/restore@v6
@@ -398,7 +400,9 @@ jobs:
       - name: Get coreboot version
         id: version
         if: startsWith(matrix.dockerfile, 'coreboot')
-        run: yq -r '.services.["${{ matrix.dockerfile }}"].build.args[] | select(test("COREBOOT_VERSION=.*"))' docker/compose.yaml >> "${GITHUB_OUTPUT}"
+        run: yq -r '.services.["'"${DOCKERFILE}"'"].build.args[] | select(test("COREBOOT_VERSION=.*"))' docker/compose.yaml >> "${GITHUB_OUTPUT}"
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
 
       - name: Restore cached coreboot repo
         uses: actions/cache/restore@v6
@@ -537,13 +541,14 @@ jobs:
         run: |
           if [[ "${GITHUB_EVENT_NAME}" == 'release' ]] || [[ "${GITHUB_REF}" == *'main' ]] || [[ "${GITHUB_REF_TYPE}" == 'tag' ]]; then
             echo "Enable publishing"
-            python .dagger-ci/daggerci/main.py -d ${{ matrix.dockerfile }} --publish
+            python .dagger-ci/daggerci/main.py -d "${DOCKERFILE}" --publish
           else
             echo "Disable publishing"
-            python .dagger-ci/daggerci/main.py -d ${{ matrix.dockerfile }}
+            python .dagger-ci/daggerci/main.py -d "${DOCKERFILE}"
           fi
         shell: bash
         env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
           GITHUB_USER: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER }}
