@@ -53,6 +53,9 @@ BASH_SHFMT_FILTER_REGEX_EXCLUDE: (shell-completion)
 GO_REVIVE_DISABLE_ERRORS: true
 
 # Zizmor
+# Configuration is in zizmor.yml
 ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
   - GITHUB_TOKEN
-ACTION_ZIZMOR_DISABLE_ERRORS: true
+# Fail only on medium and high findings.
+# MegaLinter passes only files from .github/workflows, so also add action.yml (it runs in the users' jobs).
+ACTION_ZIZMOR_ARGUMENTS: ['--min-severity=medium', 'action.yml']
