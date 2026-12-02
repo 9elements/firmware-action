@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: get-matrix
         id: get-matrix
         run: |
@@ -60,7 +60,7 @@ jobs:
       #   - [dry-run](https://github.com/actions/delete-package-versions/pull/119/commits)
       #   - [tags](https://github.com/actions/delete-package-versions/pull/104
       - name: Delete old packages
-        uses: AtomicFS/delete-package-versions@main
+        uses: AtomicFS/delete-package-versions@7b716a8534b4c3e2493bcbabba9978f483db8fbf # main
         continue-on-error:
           true
           # we have continue-on-error because when I make a fork of this repo to debug something,

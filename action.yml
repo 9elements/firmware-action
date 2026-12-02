@@ -179,7 +179,7 @@ runs:
 
     - name: setup_go
       if: ${{ inputs.compile == 'true' }}
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: stable
 
@@ -339,7 +339,7 @@ runs:
     #   overkill for what we want.
 
     - name: restore_cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: inputs.enable-cache == 'true'
       id: cache
       with:
@@ -388,7 +388,7 @@ runs:
     # Docs: https://github.com/actions/download-artifact?tab=readme-ov-file#download-all-artifacts
 
     - name: download_artifacts
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       if: inputs.auto-download-artifacts == 'true'
       with:
         path: .firmware-action2/
@@ -482,7 +482,7 @@ runs:
 
     - name: save_cache
       if: ${{ always() && inputs.enable-cache == 'true' }}
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .firmware-action/
         key: firmware-action-${{ inputs.target }}-${{ hashFiles(inputs.config) }}-${{ github.sha }}-${{ github.run_id }}
@@ -503,7 +503,7 @@ runs:
 
     - name: upload_artifact
       if: ${{ always() && inputs.auto-upload-artifacts == 'true' }}
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       id: upload_artifact
       with:
         name: ${{ steps.get_artifact_name.outputs.artifact_name }}

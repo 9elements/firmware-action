@@ -2,8 +2,8 @@
 # zizmor configuration
 # Docs: https://docs.zizmor.sh/configuration/
 rules:
-  unpinned-uses:
-    config:
-      policies:
-        # Temporary: allow version tags until all actions are pinned by commit hash
-        '*': ref-pin
+  artipacked:
+    remap:
+      # With hash-pinned actions/checkout, zizmor cannot see that we use v6+ (which stores the
+      # credentials outside of the repository), so it rates these findings too high
+      severity: low
