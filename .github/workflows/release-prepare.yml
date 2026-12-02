@@ -55,4 +55,3 @@ jobs:
           title: 'Release: ${{ steps.semver.outputs.next }} Pull Request'
           body: 'Prepare for next release'
           assignees: 'AtomicFS'
-          reviewers: 'AtomicFS'
