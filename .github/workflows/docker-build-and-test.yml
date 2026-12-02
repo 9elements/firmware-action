@@ -384,8 +384,7 @@ jobs:
 
   build:
     name: build_test_publish
-    # coreboot 25.06 runs out of disk-space when it comes the the testing, so run it on our self-hosted Hydra runners
-    runs-on: ${{ ( contains(matrix.dockerfile, 'coreboot') && 'Hydra') || (matrix.dockerfile == 'edk2-stable202508' && 'Hydra') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     needs:
       - get-matrix
@@ -399,6 +398,18 @@ jobs:
       contents: read
       packages: write
     steps:
+      # The coreboot and the newer edk2 containers do not fit on the default runner disk
+      - name: Free Disk Space
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: false
+          swap-storage: false
+
       - name: Setup python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
 
@@ -532,6 +543,8 @@ jobs:
       - name: Install python dependencies
         run: pip install -r ./.dagger-ci/daggerci/requirements.txt
 
+      # The jobs run on GitHub-hosted runners now. This step stays, so that a move back to
+      #   self-hosted runners stays safe.
       # The self-hosted runners share one Docker daemon. By default all jobs connect to the same
       #   Dagger engine, so one engine crash fails every running job. And a Dagger client of another
       #   version removes all containers named 'dagger-engine-*'.
@@ -572,6 +585,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_USER: ${{ vars.DOCKERHUB_USER }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Show disk usage
+        if: always()
+        run: df -h
 
       - name: Stop Dagger engine
         if: always() && env.ENGINE_NAME != ''
