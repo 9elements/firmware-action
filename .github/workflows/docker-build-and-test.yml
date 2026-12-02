@@ -514,14 +514,15 @@ jobs:
       #   version removes all containers named 'dagger-engine-*'.
       # Run one engine per runner under a custom name instead. The name assumes that RUNNER_NAME
       #   is unique per Docker daemon.
-      # The engine state lives in an anonymous volume, which '--rm' removes with the engine.
+      # The engine state lives in an anonymous volume.
       #   The engine needs a volume at /var/lib/dagger, because it cannot work efficiently on overlayfs.
+      #   Always remove the engine with 'docker rm -fv', so that the volume goes away with it.
       # Docs: https://docs.dagger.io/0.21/reference/configuration/custom-runner
       - name: Start Dagger engine
         run: |
           DAGGER_VERSION="v$( sed -n 's/^dagger-io==//p' .dagger-ci/daggerci/requirements.txt )"
           ENGINE_NAME="fa-dagger-${RUNNER_NAME//[^a-zA-Z0-9_.-]/-}"
-          docker rm -f "${ENGINE_NAME}" || true
+          docker rm -fv "${ENGINE_NAME}" || true
           docker run --detach --rm --privileged \
             --volume /var/lib/dagger \
             --name "${ENGINE_NAME}" \
@@ -549,7 +550,7 @@ jobs:
 
       - name: Stop Dagger engine
         if: always() && env.ENGINE_NAME != ''
-        run: docker rm -f "${ENGINE_NAME}" || true
+        run: docker rm -fv "${ENGINE_NAME}" || true
 
   #====================
   # Re-run failed jobs
