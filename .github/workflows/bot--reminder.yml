@@ -3,7 +3,8 @@
 name: 'reminder'
 
 on:
-  issue_comment:
+  # Safe: the job only runs the reminder action and never checks out or runs repository code
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created, edited]
 
 permissions:
