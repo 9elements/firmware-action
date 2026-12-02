@@ -465,10 +465,19 @@ jobs:
             done
             return 1
           }
+          # Download all files in parallel, a single connection is slow
+          pids=()
           for arch in "amd64" "arm64"; do
-            fetch "${COREBOOT_HASH}-${arch}-xgcc.tar"
-            fetch "${COREBOOT_HASH}-${arch}-tools.tar"
+            for kind in "xgcc" "tools"; do
+              fetch "${COREBOOT_HASH}-${arch}-${kind}.tar" &
+              pids+=("$!")
+            done
           done
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "${pid}" || failed=1
+          done
+          exit "${failed}"
 
       - name: Prepare toolchains
         if: startsWith(matrix.dockerfile, 'coreboot')
