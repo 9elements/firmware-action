@@ -376,7 +376,7 @@ jobs:
     name: build_test_publish
     # coreboot 25.06 runs out of disk-space when it comes the the testing, so run it on our self-hosted Hydra runners
     runs-on: ${{ ( contains(matrix.dockerfile, 'coreboot') && 'Hydra') || (matrix.dockerfile == 'edk2-stable202508' && 'Hydra') || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     needs:
       - get-matrix
       - build-coreboot-toolchains
