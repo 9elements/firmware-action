@@ -3,45 +3,44 @@
 name: 'auto-merge'
 
 on:
-  pull_request_target:
+  # pull_request_target is needed to read GH_PAT_AUTOMERGE on dependabot pull requests.
+  # It is safe here: the jobs never check out or run code from the pull request.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize, reopened, ready_for_review]
 
-permissions: read-all
+# All API calls use GH_PAT_AUTOMERGE, the GITHUB_TOKEN is not used
+permissions: {}
 
 jobs:
   # Enable auto-merge on all pull requests by default
   # Docs: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions#enable-auto-merge-on-a-pull-request
   enable-auto-merge:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     continue-on-error: true
     if: github.event.pull_request.draft == false
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
       - name: Enable pull request auto-merge
         run: |
-          gh pr merge --auto --rebase "${{ github.event.pull_request.number }}"
+          gh pr merge --auto --rebase "${PR_NUMBER}"
         env:
           GH_TOKEN: ${{ secrets.GH_PAT_AUTOMERGE }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
 
   # If PR is made by dependabot, automatically approve the PR
   # Linting and all checks will still have to pass in order for the PR to be merged
   # Docs: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions#approve-a-pull-request
+  # github.actor alone is spoofable (a fork PR can get a dependabot push), so also check the PR author and head repo.
+  # Keep the actor check too: it skips pushes made by people onto dependabot branches.
   auto-approve-dependabot:
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
     continue-on-error: true
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft == false && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && github.actor == 'dependabot[bot]' # zizmor: ignore[bot-conditions]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
       - name: Auto approve dependabot pull requests
-        if: ${{ github.actor == 'dependabot[bot]' }}
         run: |
-          gh pr review "${{ github.event.pull_request.number }}" --approve
+          gh pr review "${PR_NUMBER}" --approve
         env:
           GH_TOKEN: ${{ secrets.GH_PAT_AUTOMERGE }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
