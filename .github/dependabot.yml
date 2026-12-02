@@ -6,6 +6,9 @@ updates:
     schedule:
       interval: 'daily'
       time: '00:00'
+    # Wait 7 days before updating to a new release: a hijacked release is usually found and removed by then
+    cooldown:
+      default-days: 7
     groups:
       github:
         update-types:
