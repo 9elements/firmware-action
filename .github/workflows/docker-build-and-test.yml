@@ -531,8 +531,9 @@ jobs:
           echo "_EXPERIMENTAL_DAGGER_RUNNER_HOST=container://${ENGINE_NAME}" >> "${GITHUB_ENV}"
         shell: bash
 
+      # Stay below the job timeout, so that the Dagger engine cleanup still runs
       - name: Run dagger pipeline
-        timeout-minutes: 60
+        timeout-minutes: 110
         run: |
           if [[ "${GITHUB_EVENT_NAME}" == 'release' ]] || [[ "${GITHUB_REF}" == *'main' ]] || [[ "${GITHUB_REF_TYPE}" == 'tag' ]]; then
             echo "Enable publishing"
