@@ -53,7 +53,6 @@ BASH_SHFMT_FILTER_REGEX_EXCLUDE: (shell-completion)
 GO_REVIVE_DISABLE_ERRORS: true
 
 # Zizmor
-# Configuration is in zizmor.yml
 ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
   - GITHUB_TOKEN
 # Fail only on medium and high findings.
