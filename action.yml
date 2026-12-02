@@ -172,7 +172,10 @@ runs:
     - id: url
       shell: bash
       run: |
-        echo "url=https://github.com/9elements/firmware-action/releases/download/${{ inputs.version }}/${{ steps.filename.outputs.filename }}" >> "${GITHUB_OUTPUT}"
+        echo "url=https://github.com/9elements/firmware-action/releases/download/${VERSION}/${FILENAME}" >> "${GITHUB_OUTPUT}"
+      env:
+        VERSION: ${{ inputs.version }}
+        FILENAME: ${{ steps.filename.outputs.filename }}
 
     - name: setup_go
       if: ${{ inputs.compile == 'true' }}
@@ -190,10 +193,13 @@ runs:
       run: |
         echo "::group::curl firmware-action"
         trap 'echo "::endgroup::"' EXIT
-        curl -L -o "${{ steps.filename.outputs.filename }}" "${{ steps.url.outputs.url }}"
-        tar -xvzf "${{ steps.filename.outputs.filename }}"
+        curl -L -o "${FILENAME}" "${URL}"
+        tar -xvzf "${FILENAME}"
         chmod +x firmware-action
       # chmod should not be necessary, but just to be safe
+      env:
+        FILENAME: ${{ steps.filename.outputs.filename }}
+        URL: ${{ steps.url.outputs.url }}
 
     # Compile
     - name: check_directory
@@ -215,7 +221,9 @@ runs:
       run: |
         echo "::group::git clone firmware-action"
         trap 'echo "::endgroup::"' EXIT
-        git clone -n --depth=1 --filter=tree:0 --branch "${{ inputs.version }}" https://github.com/9elements/firmware-action.git ./firmware-action-compile
+        git clone -n --depth=1 --filter=tree:0 --branch "${VERSION}" https://github.com/9elements/firmware-action.git ./firmware-action-compile
+      env:
+        VERSION: ${{ inputs.version }}
     - name: sparse_checkout
       if: ${{ inputs.compile == 'true' && steps.check_dir.outputs.exists == 'false' }}
       shell: bash
@@ -266,11 +274,14 @@ runs:
       run: |
         Write-Output "::group::fetch"
         try {
-          Invoke-WebRequest -Uri "${{ steps.url.outputs.url }}" -OutFile "${{ steps.filename.outputs.filename }}"
-          Expand-Archive -Path "${{ steps.filename.outputs.filename }}" -DestinationPath .\
+          Invoke-WebRequest -Uri "$env:URL" -OutFile "$env:FILENAME"
+          Expand-Archive -Path "$env:FILENAME" -DestinationPath .\
         } finally {
           Write-Output "::endgroup::"
         }
+      env:
+        FILENAME: ${{ steps.filename.outputs.filename }}
+        URL: ${{ steps.url.outputs.url }}
     # - name: git_clone_for_compilation
     # TODO
     - name: compile_windows
@@ -352,7 +363,7 @@ runs:
         echo '{}' > "${MERGED_CONFIG}"
 
         # Split config input into individual files
-        readarray -t CONFIG_FILES <<< "${{ inputs.config }}"
+        readarray -t CONFIG_FILES <<< "${CONFIG}"
 
         # Process and merge each config file
         for CONFIG_FILE in "${CONFIG_FILES[@]}"; do
@@ -366,6 +377,8 @@ runs:
           jq -s '.[0] * .[1]' "${MERGED_CONFIG}" "${CONFIG_FILE}" > "${TEMP_DIR}/temp.json"
           mv "${TEMP_DIR}/temp.json" "${MERGED_CONFIG}"
         done
+      env:
+        CONFIG: ${{ inputs.config }}
 
     #=====================
     # ARTIFACTS: Download
@@ -484,7 +497,9 @@ runs:
       id: get_artifact_name
       run: |
         DATETIME=$(date "+%Y-%m-%d_%H-%M-%S.%N")
-        echo "artifact_name=artifacts--${{ inputs.target }}--${DATETIME}" >> "${GITHUB_OUTPUT}"
+        echo "artifact_name=artifacts--${TARGET}--${DATETIME}" >> "${GITHUB_OUTPUT}"
+      env:
+        TARGET: ${{ inputs.target }}
 
     - name: upload_artifact
       if: ${{ always() && inputs.auto-upload-artifacts == 'true' }}
