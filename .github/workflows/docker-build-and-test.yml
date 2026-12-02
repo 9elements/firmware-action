@@ -515,7 +515,7 @@ jobs:
       # Run one engine per runner under a custom name instead. The name assumes that RUNNER_NAME
       #   is unique per Docker daemon.
       # The engine state lives in an anonymous volume, which '--rm' removes with the engine.
-      # Docs: https://docs.dagger.io/reference/configuration/custom-runner
+      # Docs: https://docs.dagger.io/0.21/reference/configuration/custom-runner
       - name: Start Dagger engine
         run: |
           DAGGER_VERSION="v$( sed -n 's/^dagger-io==//p' .dagger-ci/daggerci/requirements.txt )"
