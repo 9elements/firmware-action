@@ -101,8 +101,7 @@ jobs:
         dockerfile: ${{ fromJson(needs.get-matrix-coreboot.outputs.matrix) }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     container:
-      # At the time of writing (2024-10) we cannot use ubuntu:noble as it is broken
-      image: ubuntu:jammy
+      image: ubuntu:resolute
     env:
       DEBIAN_FRONTEND: noninteractive
       # Use coreboot mirrors
