@@ -122,13 +122,9 @@ jobs:
       matrix:
         coreboot-version: ['24.02.01']
         arch: ['amd64', 'arm64']
-    runs-on: ${{ matrix.arch == 'arm64' && 'ARM64' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -165,6 +161,7 @@ jobs:
           target: 'coreboot-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
@@ -185,13 +182,9 @@ jobs:
       matrix:
         linux-version: ['6.12']
         arch: ['amd64', 'arm64']
-    runs-on: ${{ matrix.arch == 'arm64' && 'ARM64' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -237,6 +230,7 @@ jobs:
           target: 'linux-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
@@ -261,10 +255,6 @@ jobs:
     # TODO
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -315,6 +305,7 @@ jobs:
           target: 'edk2-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
@@ -335,13 +326,9 @@ jobs:
       matrix:
         coreboot-version: ['4.19']
         arch: ['amd64', 'arm64']
-    runs-on: ${{ matrix.arch == 'arm64' && 'ARM64' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -372,6 +359,7 @@ jobs:
           target: 'stitching-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
@@ -391,13 +379,9 @@ jobs:
       matrix:
         uroot-version: ['0.15.0']
         arch: ['amd64', 'arm64']
-    runs-on: ${{ matrix.arch == 'arm64' && 'ARM64' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -428,6 +412,7 @@ jobs:
           target: 'u-root-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
@@ -447,13 +432,9 @@ jobs:
       matrix:
         uboot-version: ['2025.01']
         arch: ['amd64', 'arm64']
-    runs-on: ${{ matrix.arch == 'arm64' && 'ARM64' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -491,6 +472,7 @@ jobs:
           target: 'u-boot-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
@@ -508,10 +490,6 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -525,6 +503,7 @@ jobs:
           target: 'universal-example'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
 
       - name: Get artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -547,10 +526,6 @@ jobs:
         prune: ['true', 'false']
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -565,6 +540,7 @@ jobs:
           recursive: 'true'
           prune: ${{ matrix.prune }}
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
 
       - name: Get artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -581,10 +557,6 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ needs.skip-check.outputs.changes == 'true' }}
     steps:
-      - name: Cleanup
-        run: |
-          rm -rf ./* || true
-          rm -rf ./.??* || true
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -598,6 +570,7 @@ jobs:
           target: 'universal-example-nested-output'
           recursive: 'false'
           compile: ${{ needs.changes.outputs.compile }}
+          free-disk-space: 'true'
           debug: 'true'
           enable-cache: 'true'
           auto-download-artifacts: 'true'
