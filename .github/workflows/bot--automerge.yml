@@ -3,9 +3,10 @@
 name: 'auto-merge'
 
 on:
-  # pull_request_target is needed to read GH_PAT_AUTOMERGE on dependabot pull requests.
-  # It is safe here: the jobs never check out or run code from the pull request.
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  # GH_PAT_AUTOMERGE must be in both the Actions secrets (human pull requests)
+  # and the Dependabot secrets (Dependabot pull requests).
+  # Pull requests from forks get no secrets, so the jobs skip them.
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 # All API calls use GH_PAT_AUTOMERGE, the GITHUB_TOKEN is not used
@@ -17,7 +18,7 @@ jobs:
   enable-auto-merge:
     runs-on: ubuntu-latest
     continue-on-error: true
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Enable pull request auto-merge
         run: |
